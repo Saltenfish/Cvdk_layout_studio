@@ -1,7 +1,7 @@
 'use strict';
 /* ═══════════ 29. 更新公告 ═══════════
    每次新進入（新開分頁或重新打開）跳一次，按「關閉」或 Esc 收起；同一個分頁重新整理不再跳。
-   第一次來要先選語言時，等選完再跳。
+   第一次來（要先選語言）的人不跳：這次的公告對他們來說都是原本就有的功能，之後新進入也不再跳這則。
    要發新公告：改 NOTICE 的 id、日期和內容，翻譯寫在 TR（順序：英、韓、日）。 */
 (function(){
 const NOTICE={
@@ -31,8 +31,10 @@ const TR={
 const LI={en:0,ko:1,ja:2}[window.UI_LANG];
 const t=s=>(LI!=null&&TR[s]&&TR[s][LI])||s;
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-const KEY='cd-notice';
-try{ if(sessionStorage.getItem(KEY)===NOTICE.id) return; }catch(e){}
+const KEY='cd-notice', FIRST='cd-notice-first';
+try{ if(sessionStorage.getItem(KEY)===NOTICE.id||localStorage.getItem(FIRST)===NOTICE.id) return; }catch(e){}
+/* 第一次來：語言選單開著，記下來後就不跳 */
+if(document.getElementById('langAsk')){ try{ localStorage.setItem(FIRST,NOTICE.id); }catch(e){} return; }
 
 function show(){
   const back=document.createElement('div');
@@ -54,10 +56,5 @@ function show(){
   document.addEventListener('keydown',onKey);
   btn.focus();
 }
-/* 語言選單還開著：等它關掉再跳（選了別的語言會重新載入，那時再跳） */
-const ask=document.getElementById('langAsk');
-if(ask){
-  const ob=new MutationObserver(()=>{ if(!document.getElementById('langAsk')){ ob.disconnect(); show(); } });
-  ob.observe(document.body,{childList:true});
-}else show();
+show();
 })();
