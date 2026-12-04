@@ -13,7 +13,7 @@ const CHAT_TAGS = new Set((
   /* 文字 */ 'b strong i em u s strike del ins mark small big sub sup code kbd samp var tt abbr acronym cite dfn q time data bdi bdo nobr font center blink marquee '+
   /* 標題段落 */ 'h1 h2 h3 h4 h5 h6 p br hr pre blockquote address hgroup '+
   /* 版面 */ 'div span section article header footer nav aside main search figure figcaption details summary dialog menu dir '+
-  /* 清單表格 */ 'ul ol li dl dt dd menuitem table caption thead tbody tfoot tr th td colgroup '+
+  /* 清單表格 */ 'ul ol li dl dt dd menuitem table caption thead tbody tfoot tr th td colgroup col '+
   /* 表單媒體 */ 'form input button select option optgroup textarea label fieldset legend datalist output progress meter picture source track map area audio video canvas '+
   /* 其他 */ 'ruby rt rp wbr spacer slot title '+
   /* SVG */ 'svg altglyph altglyphdef altglyphitem animatecolor animatemotion animatetransform circle clippath defs desc ellipse filter g glyph glyphref hkern image line lineargradient marker mask metadata mpath path pattern polygon polyline radialgradient rect stop switch symbol text textpath tref tspan view vkern '+
