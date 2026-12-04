@@ -181,7 +181,7 @@ function parseAndRender(keepSel){
   ranges=new Array(modelEls.length).fill(null);
   alignRanges(scan);
   rememberSrcInfo(src);
-  // 9.3 建立預覽：照平台流程（DOMPurify 3.3.3 ＋ marked，和 CaveDuck 相同）
+  // 9.3 建立預覽：照平台流程（DOMPurify 3.4.17 ＋ marked，和 CaveDuck 相同）
   const {frag:clone,rep}=cdPlatformRender(model,modelEls);
   uid2clone=new Map();
   let mdOnly=0;

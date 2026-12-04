@@ -1,5 +1,5 @@
 'use strict';
-/* ═══════════ V3. 平台流程：和 CaveDuck 一樣用 DOMPurify 3.3.3 ＋ marked（breaks 開啟、GFM），照各頁面的處理順序 ═══════════ */
+/* ═══════════ V3. 平台流程：和 CaveDuck 一樣用 DOMPurify 3.4.17 ＋ marked（breaks 開啟、GFM），照各頁面的處理順序 ═══════════ */
 const CD_INFO_TAGS=['a','b','p','i','span','br','hr','strong','em','img','div'];
 const CD_MD_TAGS=['h1','h2','h3','h4','h5','h6','ul','ol','li','blockquote','code','pre','del','table','thead','tbody','tr','th','td'];
 const CD_CHAT_FORBID=['a','img','style'];
@@ -22,8 +22,23 @@ let cdKeepMarks=false;
 DOMPurify.addHook('uponSanitizeAttribute',(node,data)=>{
   if(cdKeepMarks&&(data.attrName==='data-cdbuid'||data.attrName==='data-cdbvar')) data.forceKeepAttr=true;
 });
+/* CaveDuck 的過濾函式：結果裡有換行時，把「標籤裡面」的換行換成空格（文字裡的換行不動） */
+function cdTagNewlines(h){
+  if(h.indexOf('\n')<0) return h;
+  let out='',i=0;
+  while(i<h.length){
+    const lt=h.indexOf('<',i);
+    if(lt<0){ out+=h.slice(i); break; }
+    out+=h.slice(i,lt);
+    let j=lt+1,q=null;
+    for(;j<h.length;j++){ const c=h[j]; if(q){ if(c===q) q=null; } else if(c==='"'||c==="'") q=c; else if(c==='>') break; }
+    out+=h.slice(lt,j+1).replace(/\n/g,' ');
+    i=j+1;
+  }
+  return out;
+}
 function cdPurify(html,cfg,rep){
-  const out=DOMPurify.sanitize(html,cfg);
+  const out=cdTagNewlines(DOMPurify.sanitize(html,cfg));
   if(rep){
     const gone=new Set(DOMPurify.removed.filter(r=>r.element).map(r=>r.element));
     for(const r of DOMPurify.removed){
