@@ -4,7 +4,7 @@ DRAWER_INFO.tpl=['小工具模板','完整的小工具，插入後再改'];
 DRAWER_INFO.conv=['畫布轉換','一般 div ⇄ 畫布，看各寬度的樣子'];
 
 /* —— 預覽：照目前頁面跑一次平台流程（DOMPurify ＋ marked） —— */
-function cleanForPreview(html){ return cdPlatformHTML(html,mode); }
+function cleanForPreview(html){ return cdPlatformHTML(html,mode,null,false,true); }
 /* 把 html 等比縮小放進 box（base 寬度排版，再縮到 box 寬） */
 function fitPreview(box,html,baseW,maxH){
   box.innerHTML='';
@@ -57,7 +57,7 @@ function libItem(it,opt){
   head.addEventListener('mouseleave',hideHover);
   const btns=[...d.querySelectorAll('.prow .mbtn')];
   btns[0].addEventListener('click',()=>insertSmart(prepCode(it.code),opt.flow?{forceFlow:true}:undefined));
-  if(opt.replace){ btns[1].addEventListener('click',()=>{ const b=btns[1]; if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent='確定取代？'; setTimeout(()=>{ if(b.dataset.armed){ delete b.dataset.armed; b.textContent='取代整份'; } },2400); return; } pushUndo(); codeEl.value=prepCode(it.code); clearSelection(); parseAndRender(); toast('<b>已換成</b>「'+esc(it.name)+'」'); }); }
+  if(opt.replace){ btns[1].addEventListener('click',()=>{ const b=btns[1]; if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent='確定取代？'; setTimeout(()=>{ if(b.dataset.armed){ delete b.dataset.armed; b.textContent='取代整份'; } },2400); return; } pushUndo(); codeEl.value=cdFenceNew(prepCode(it.code)); clearSelection(); parseAndRender(); toast('<b>已換成</b>「'+esc(it.name)+'」'); }); }
   btns[btns.length-1].addEventListener('click',()=>copyText(prepCode(it.code),'<b>已複製</b>「'+esc(it.name)+'」'));
   return d;
 }
@@ -75,12 +75,13 @@ function renderLib(){
   const cats=mode==='widget'?LIB_WIDGET:(mode==='chat'?LIB_INFO.concat([LIB_CHAT_EXTRA]):LIB_INFO);
   libCats($('#partsList'),cats,'cdb3_libopen_'+mode);
   $('#libNote').innerHTML=mode==='widget'?'小工具的基礎部件：變數用 <b>{{英文大寫}}</b>，改名字就能對應你的狀態值。完整的小工具在「模板」。'
+    :mode==='creator'?'角色介面的部件都能用：動畫會自動改成 style 寫法，背景圖會自動改成 <b>img</b>。'
     :mode==='chat'?'角色介面能用的都在這裡，另外多了<b>聊天室限定</b>（折疊、表格、SVG）。圖片會自動改成背景圖。'
     :'每個部件都可以自由組合：先拖一個外層容器，再把標題、段落、圖片拖進去。';
   const tl=$('#tplList'); if(tl){ tl.replaceChildren(...WTPL.map(it=>libItem(it,{replace:true,flow:true}))); }
   // 裝飾：小工具隱藏用了 url() 的花紋
   const URLD=new Set(['六邊形花紋','格子花紋','雜訊紋理']);
-  $$('#decoList .pitem').forEach(p=>{ const n=p.querySelector('.phead span'); p.style.display=(mode==='widget'&&n&&URLD.has(n.textContent))?'none':''; });
+  $$('#decoList .pitem').forEach(p=>{ const n=p.querySelector('.phead span'); p.style.display=((mode==='widget'||mode==='creator')&&n&&URLD.has(n.textContent))?'none':''; });
 }
 /* 裝飾：滑過預覽（用預設參數） */
 (function(){
@@ -245,7 +246,7 @@ $('#cvRun').addEventListener('click',async()=>{
 });
 $('#cvFromEditor').addEventListener('click',()=>{ $('#cvIn').value=codeEl.value; cvCounts(); if(cvWhich==='in') cvPreview(); toast('已帶入目前「'+MODES[mode].name+'」的 code'); });
 $('#cvCopy').addEventListener('click',()=>{ if(!$('#cvOut').value){ toast('還沒有結果'); return; } copyText($('#cvOut').value,'<b>已複製</b>轉換結果'); });
-$('#cvToEditor').addEventListener('click',()=>{ const v=$('#cvOut').value; if(!v){ toast('還沒有結果'); return; } pushUndo(); codeEl.value=v; clearSelection(); parseAndRender(); toast('已放進編輯器（可按 ↩ 復原）'); });
+$('#cvToEditor').addEventListener('click',()=>{ const v=$('#cvOut').value; if(!v){ toast('還沒有結果'); return; } pushUndo(); codeEl.value=cdFenceNew(v); clearSelection(); parseAndRender(); toast('已放進編輯器（可按 ↩ 復原）'); });
 $('#cvSwap').addEventListener('click',()=>{ const v=$('#cvOut').value; if(!v) return; $('#cvIn').value=v; $('#cvOut').value=''; cvCounts(); cvWhich='in'; $$('#cvWhich button').forEach(x=>x.classList.toggle('on',x.dataset.w==='in')); cvPreview(); });
 let cvExtra=[]; try{ const x=JSON.parse(load('cdb3_cvextra')||'[]'); if(Array.isArray(x)) cvExtra=x; }catch(e){}
 let cvOff=new Set(); try{ const x=JSON.parse(load('cdb3_cvoff')||'[]'); if(Array.isArray(x)) cvOff=new Set(x); }catch(e){}

@@ -54,7 +54,7 @@ function renderDecos(){
   const root=$('#decoList');
   let open=new Set(); try{ const v=JSON.parse(load('cdb3_decoopen')||'null'); if(Array.isArray(v)) open=new Set(v); }catch(e){}
   root.replaceChildren(...DECOS.map(g=>{
-    const items=g.items.filter(it=>!(mode==='widget'&&URL_DECOS.has(it.name)));
+    const items=g.items.filter(it=>!((mode==='widget'||mode==='creator')&&URL_DECOS.has(it.name)));
     const det=document.createElement('details'); det.className='acat lcat'; det.open=open.has(g.cat);
     det.innerHTML=`<summary>${esc(g.cat)}<span class="ac">${items.length}</span></summary><div class="lbody"></div>`;
     det.addEventListener('toggle',()=>{ if(det.open) open.add(g.cat); else open.delete(g.cat); store('cdb3_decoopen',JSON.stringify([...open])); });

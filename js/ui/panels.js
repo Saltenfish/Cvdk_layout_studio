@@ -420,8 +420,9 @@ function insertSmart(html,opt){
     return layer;
   }
   // → 流式
-  const after=opt.after!==undefined?opt.after:(sel?topBlockOf(sel):null);
+  let after=opt.after!==undefined?opt.after:(sel?topBlockOf(sel):null);
   const first=els[0];
+  if(mode==='chat'&&!after){ const f=chatFenceTail(); if(f){ frag.insertBefore(document.createTextNode('\n'),frag.firstChild); model.insertBefore(frag,f); writeback(first); toast('<b>已插入</b>到頁尾'); return first; } }
   frag.insertBefore(document.createTextNode('\n'),frag.firstChild);
   frag.appendChild(document.createTextNode('\n'));
   model.insertBefore(frag,after?after.nextSibling:null);

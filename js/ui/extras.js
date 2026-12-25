@@ -5,9 +5,10 @@
 window.addEventListener('storage',e=>{ if(e.key==='cd-theme'&&e.newValue&&e.newValue!==document.documentElement.dataset.theme) setTheme(e.newValue==='light'?'light':'dark'); });
 
 /* 黑白名單查詢：一律開 index，新分頁，帶目前語言；深淺靠共用的 cd-theme */
+const BTNREF_HASH={info:'char',chat:'chat',widget:'widget',creator:'creator'};   // 打開黑白名單時直接到對應的位置
 $('#btnRef').addEventListener('click',()=>{
   store('cd-theme',document.documentElement.dataset.theme||'dark');
-  $('#btnRef').href='https://saltenfish.github.io/Cvdk_black-whitelist_v2/index.html?lang='+(window.UI_LANG||'zh');
+  $('#btnRef').href='https://saltenfish.github.io/Cvdk_black-whitelist_v2/index.html?lang='+(window.UI_LANG||'zh')+'#'+BTNREF_HASH[mode];
 });
 
 /* 備份：匯出／匯入 localStorage 裡本工具的資料 */
@@ -248,7 +249,7 @@ function detRecord(){ if(!detMode) return; DET_STATE[detMode]=[...pv.querySelect
 function updDetBtn(){
   const b=$('#detToggle'); if(!b) return;
   const ds=[...pv.querySelectorAll('details')];
-  b.style.display=(mode==='info'||!ds.length)?'none':'';
+  b.style.display=(mode==='info'||mode==='creator'||!ds.length)?'none':'';
   const anyClosed=ds.some(d=>!d.open);
   b.textContent=anyClosed?'▾ 全部展開':'▸ 全部收合';
   b.title=mode==='widget'?'只影響預覽，不會改到 code（小工具在 CaveDuck 上一定是收合的）':'只影響預覽，不會改到 code';
