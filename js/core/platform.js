@@ -73,8 +73,87 @@ function cdWidgetStyle(css){
   return css.replace(/url\s*\([^)]*\)/gi,'').replace(/expression\s*\([^)]*\)/gi,'').replace(/-moz-binding\s*:[^;]*/gi,'').replace(/@import\b[^;]*/gi,'');
 }
 
-/* 照目前頁面跑一次平台流程。src 可以是字串或 DOM（DocumentFragment）；回傳 HTML 字串 */
-function cdPlatformHTML(src,m,rep,mark){
+/* ── 聊天室：先把訊息切成片段，每段各自過濾（2026-12-25 照平台程式的規則寫，並和平台的函式逐項比對過）──
+   ``` 或 ~~~ 包起來＝Markdown 片段，裡面照原樣；" 開關台詞、* 開關敘述；沒包起來的換行一律變成 <br> */
+const CD_TAG_RE=/<\/?[A-Za-z][A-Za-z0-9-]*(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>/y;
+const CD_INVIS='[\\u00ad\\u034f\\u061c\\u180e\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u2069\\ufeff]';
+const CD_INV_A=new RegExp(CD_INVIS+'+(<br>)','g'), CD_INV_B=new RegExp('(<br>)'+CD_INVIS+'+','g'), CD_INV_ALL=new RegExp('^'+CD_INVIS+'+$');
+function cdChatSegments(text){
+  text=text.replace(/:[\w\-_]+:/g,'');
+  const out=[], stack=[]; let buf='', cur={state:'',type:'dialogue'}, i=0;
+  const MARK={'*':{state:'*',type:'description'},'"':{state:'"',type:'dialogue'},'```':{state:'md',type:'markdown'},'~~~':{state:'md',type:'markdown'}};
+  const flush=()=>{ if(buf){ out.push({text:buf,type:cur.type}); buf=''; } };
+  while(i<text.length){
+    if(text[i]==='<'){ CD_TAG_RE.lastIndex=i; const m=CD_TAG_RE.exec(text); if(m){ buf+=m[0]; i+=m[0].length; continue; } }
+    const t3=text.substr(i,3), tk=(t3==='```'||t3==='~~~')?t3:(text.substr(i,2)==='**'?'**':text[i]);
+    i+=tk.length;
+    const mk=MARK[tk];
+    if(!mk||(mk.state!=='md'&&cur.state==='md')){ buf+=tk; continue; }
+    flush();
+    if(mk.state===cur.state) cur=stack.pop(); else{ stack.push(cur); cur=mk; }
+  }
+  flush();
+  return out.map(x=>x.type==='markdown'?x:{type:x.type,text:x.text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\*\*/g,'').replace(/\r?\n/g,'<br>').replace(CD_INV_A,'$1').replace(CD_INV_B,'$1')})
+    .filter(x=>!CD_INV_ALL.test(x.text));
+}
+function cdChatHTML(text,rep){
+  const cfg={FORBID_TAGS:CD_CHAT_FORBID};
+  return cdChatSegments(text.replace(/<!--[\s\S]*?-->/g,'')).map(x=>{
+    if(x.type!=='markdown') return '<span class="cd-seg cd-'+x.type+'">'+cdPurify(x.text,cfg,rep)+'</span>';
+    const t=x.text.replace(/^html/,'').replace(/(>)\n\s*(<)/g,'$1\n$2');
+    return '<article class="cd-seg cd-md">'+marked.parse(cdPurify(t,cfg,rep))+'</article>';
+  }).join('');
+}
+
+/* ── 創作者介面（個人簡介、貼文的 HTML 分頁）：平台不用 DOMPurify，是自己的轉換器 ── */
+const CD_CREATOR_TAGS=['p','div','h1','h2','h3','h4','h5','h6','blockquote','ul','ol','li','pre','hr','table','thead','tbody','tfoot','tr','th','td','br','b','strong','i','em','u','s','strike','a','img','code','span','video'];
+const CD_CREATOR_DROP=new Set(['script','style','noscript','template','textarea','iframe','object','embed','svg','math']);
+const CD_CREATOR_CLASS=/^(?:(?:notice|language|hljs)-[a-z0-9_-]+|hljs|text-(?:left|right|center|start|end|justify)|font-(?:bold|semibold|normal)|italic|underline)$/;
+const CD_CREATOR_ATTR={a:['href','title'],img:['src','alt','width','height'],ol:['start'],video:['src']};
+function cdCreatorStyle(css){
+  return splitDecls(css).filter(d=>{
+    const i=d.indexOf(':'); if(i<1) return false;
+    const p=d.slice(0,i).trim().toLowerCase(), v=d.slice(i+1);
+    if(!/^(?:--[-\w\u0080-\uffff]+|-?[a-z][a-z0-9-]*)$/.test(p)||/^(?:behavior|-moz-binding)$/.test(p)) return false;
+    return !/\b(?:url|src|image|(?:-webkit-)?image-set)\s*\(/i.test(v)&&!/\bexpression\s*\(/i.test(v)&&!/[\\\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(v);
+  }).join(';');
+}
+function cdCreatorUrl(u,kind){
+  u=(u||'').trim(); if(/[\u0000-\u001f\u007f]/.test(u)||/^\/\//.test(u)) return false;
+  const m=/^([a-z][a-z0-9+.-]*):/i.exec(u);
+  if(!m) return kind!=='video';
+  return /^https?$/i.test(m[1])||(kind==='a'&&/^mailto$/i.test(m[1]));
+}
+function cdCreatorWalk(root,rep){
+  const ok=new Set(CD_CREATOR_TAGS), hit=(o,k)=>{ if(rep) o[k]=(o[k]||0)+1; };
+  (function walk(node){
+    for(const c of [...node.childNodes]){
+      if(c.nodeType===8){ c.remove(); continue; }
+      if(c.nodeType!==1) continue;
+      const t=c.localName;
+      if(CD_CREATOR_DROP.has(t)){ hit(rep&&rep.tags,t); c.remove(); continue; }
+      walk(c);
+      if(!ok.has(t)){ hit(rep&&rep.tags,t); c.replaceWith(...c.childNodes); continue; }
+      for(const a of [...c.attributes]){
+        const n=a.name;
+        if(cdKeepMarks&&(n==='data-cdbuid'||n==='data-cdbvar')) continue;
+        if(n==='class'){ const k=a.value.split(/\s+/).filter(x=>CD_CREATOR_CLASS.test(x)); if(k.length) c.setAttribute(n,k.join(' ')); else c.removeAttribute(n); continue; }
+        if(n==='style'){ const v=cdCreatorStyle(a.value); if(v) c.setAttribute(n,v); else c.removeAttribute(n); continue; }
+        let good=(CD_CREATOR_ATTR[t]||[]).includes(n);
+        if(good&&(n==='href'||n==='src')) good=cdCreatorUrl(a.value,t)||(t==='img'&&cdIsPlaceholder(a.value));
+        if(good&&(n==='width'||n==='height'||n==='start')) good=/^\s*-?\d+\s*$/.test(a.value);
+        if(!good){ c.removeAttribute(n); hit(rep&&rep.attrs,t+'['+n+']'); }
+      }
+      if(t==='video'){ c.setAttribute('controls',''); c.setAttribute('preload','metadata'); } // 平台用自己的播放器，這裡用瀏覽器內建的代替
+    }
+  })(root);
+}
+/* 排版室內建的示範圖（data: 圖）：平台會刪，但預覽要看得到位置 */
+function cdIsPlaceholder(u){ return typeof PH_ALL!=='undefined'&&PH_ALL.includes(u)||(typeof isDemoImg==='function'&&isDemoImg(u)); }
+
+/* 照目前頁面跑一次平台流程。src 可以是字串或 DOM（DocumentFragment）；回傳 HTML 字串。
+   part＝部件縮圖：只過濾，不切段（插進訊息時會放在 ``` 裡面） */
+function cdPlatformHTML(src,m,rep,mark,part){
   m=m||mode;
   let html;
   if(typeof src==='string'){ const t=document.createElement('template'); t.innerHTML=src; src=t.content; }
@@ -85,7 +164,9 @@ function cdPlatformHTML(src,m,rep,mark){
   cdKeepMarks=!!mark;
   try{
     if(m==='chat'){
-      html=cdPurify(html,{FORBID_TAGS:CD_CHAT_FORBID},rep);
+      html=part?cdPurify(html,{FORBID_TAGS:CD_CHAT_FORBID},rep):cdChatHTML(typeof codeEl!=='undefined'&&/&gt;/.test(codeEl.value)?html:html.replace(/&gt;/g,'>'),rep);   // 瀏覽器會把 > 寫成 &gt;，還原成使用者寫的樣子
+    }else if(m==='creator'){
+      cdCreatorWalk(box,rep); html=box.innerHTML;
     }else if(m==='widget'){
       html=cdPurify(html,{ALLOWED_TAGS:CD_WIDGET_TAGS,ALLOWED_ATTR:['class','style'],ALLOW_DATA_ATTR:false},rep);
       html=html.replace(/style="([^"]*)"/gi,(x,css)=>'style="'+cdWidgetStyle(css)+'"');

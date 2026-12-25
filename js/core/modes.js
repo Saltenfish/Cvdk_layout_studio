@@ -1,6 +1,7 @@
 'use strict';
 /* ═══════════ 23. 三合一：模式切換（各頁面各自一份 code／復原／存檔）═══════════ */
-const CHAT_STARTER = `<div style='box-sizing:border-box;width:100%;max-width:720px;margin:0 auto;background:#0a0a0d;border:1px solid rgba(143,180,224,0.35);border-radius:10px;color:#d8d2c4;font-family:serif;line-height:1.8;overflow:hidden;'>
+const CHAT_STARTER = `\`\`\`
+<div style='box-sizing:border-box;width:100%;max-width:720px;margin:0 auto;background:#0a0a0d;border:1px solid rgba(143,180,224,0.35);border-radius:10px;color:#d8d2c4;font-family:serif;line-height:1.8;overflow:hidden;'>
 <div style='padding:14px 20px;border-bottom:1px solid rgba(143,180,224,0.25);display:flex;justify-content:space-between;align-items:center;font-family:sans-serif;'>
 <span style='color:#8fb4e0;letter-spacing:4px;font-weight:700;'>霧港・夜間廣播</span>
 <span style='font-size:12px;color:#6b6675;'>23:47</span>
@@ -13,7 +14,8 @@ const CHAT_STARTER = `<div style='box-sizing:border-box;width:100%;max-width:720
 <summary style='cursor:pointer;color:#8fb4e0;'>點開看更多（details 只有聊天室／小工具能用）</summary>
 <div style='margin-top:8px;color:#97919f;'>{{char}} 壓低聲音對 {{user}} 說：今晚的月亮不太對勁。</div>
 </details>
-</div>`;
+</div>
+\`\`\``;
 const WIDGET_STARTER = `<div style='background:linear-gradient(135deg,#14120e,#0a0a0d);border:1px solid rgba(121,189,142,0.4);border-radius:10px;padding:12px 14px;color:#d8d2c4;font-family:sans-serif;font-size:13px;'>
 <div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;'>
 <span style='color:#79bd8e;font-weight:700;letter-spacing:3px;'>{{char}}</span>
@@ -29,7 +31,14 @@ const WIDGET_STARTER = `<div style='background:linear-gradient(135deg,#14120e,#0
 <span style='color:#f0b03c;'>{{MOOD}}</span>
 </div>
 </div>`;
-const STARTERS = { info:STARTER, chat:CHAT_STARTER, widget:WIDGET_STARTER };
+const CREATOR_STARTER = `<div style='box-sizing:border-box;max-width:720px;margin:0 auto;padding:28px 22px;background:linear-gradient(160deg,#1c1726,#0f1118);border:1px solid rgba(201,160,224,0.35);border-radius:14px;color:#ddd6e6;font-family:serif;line-height:1.8;text-align:center;'>
+<div style='width:84px;height:84px;margin:0 auto 12px;border-radius:50%;border:2px solid #c9a0e0;background:radial-gradient(circle at 35% 30%,#e6cdf3,#7c5a96);'></div>
+<div style='font-size:22px;font-weight:700;letter-spacing:3px;color:#e9d8f4;'>我的名字</div>
+<div style='margin-top:2px;font-size:13px;color:#a79bb5;'>這是創作者介面，個人簡介和貼文都用這裡排版</div>
+<div style='margin-top:16px;font-size:14px;'><span style='display:inline-block;animation:pulse 2s infinite;color:#c9a0e0;'>✦</span> 動畫要寫在 style 裡 <span style='display:inline-block;animation:pulse 2s infinite;color:#c9a0e0;'>✦</span></div>
+<a href='https://caveduck.io' style='display:inline-block;margin-top:16px;padding:7px 22px;border-radius:999px;background:#c9a0e0;color:#1c1726;font-size:13px;font-weight:700;text-decoration:none;'>看我的角色</a>
+</div>`;
+const STARTERS = { info:STARTER, chat:CHAT_STARTER, widget:WIDGET_STARTER, creator:CREATOR_STARTER };
 /* 範例 code 跟著介面語言 */
 const STARTER_VARIANTS={};
 (function(){
@@ -42,13 +51,16 @@ const STARTER_VARIANTS={};
    ja:[['CaveDuck 排版室','CaveDuck レイアウト工房'],['左欄「部件」新增元素 · 雙擊任何文字直接編輯','左の「追加」から要素を追加 · 文字をダブルクリックで直接編集'],['這塊是「畫布區塊」','ここは「キャンバスブロック」'],['裡面的東西都是圖層：單擊選取後，拖外框移動、拖角落縮放、抓上方圓點旋轉。雙擊我可以直接改字，反白幾個字還能單獨調大小、顏色。','中のものはすべてレイヤーです：クリックで選択し、枠をドラッグで移動、角で拡大縮小、上の丸で回転。ダブルクリックで文字を直接編集でき、一部を選択すればサイズや色を個別に変えられます。'],['流 式 區 塊','通 常 ブ ロ ッ ク'],['一般區塊由上往下堆疊；選取後拖下緣控制點可以調高度','通常ブロックは上から順に積み重なります。選択して下端のハンドルをドラッグすると高さを変えられます'],['霧港・夜間廣播','霧の港・深夜放送'],['這是聊天室頁面的畫布','これはチャットページのキャンバスです'],['聊天室不能用 img：從左邊「圖片」拖進來的圖，會自動變成背景圖 div。','チャットでは img が使えません：左の「画像」からドラッグした画像は自動で背景画像 div になります。'],['點開看更多（details 只有聊天室／小工具能用）','開いて続きを見る（details はチャット／ウィジェットのみ）'],['{{char}} 壓低聲音對 {{user}} 說：今晚的月亮不太對勁。','{{char}} は声をひそめて {{user}} に言った：「今夜の月、なんだか様子がおかしい」'],['心情','気分']]
   };
   const fix=(s,l)=>{ (TR[l]||TR.zh).forEach(([a,b])=>{ s=s.split(a).join(b); }); return s; };
-  ['info','chat','widget'].forEach(m=>{
+  const CR=[['我的名字','My name','내 이름','私の名前'],['這是創作者介面，個人簡介和貼文都用這裡排版','This is the creator page: lay out your profile and posts here','크리에이터 페이지: 프로필 소개와 게시글을 여기서 꾸며요','ここはクリエイターページ。自己紹介と投稿をここで作る'],['動畫要寫在 style 裡','Animations go in style','애니메이션은 style에 작성','アニメーションは style に書く'],['看我的角色','See my characters','내 캐릭터 보기','キャラを見る']];
+  ['zh','en','ko','ja'].forEach((l,i)=>{ if(i) TR[l]=TR[l].concat(CR.map(c=>[c[0],c[i]])); });
+  ['info','chat','widget','creator'].forEach(m=>{
     const base=STARTERS[m];
     STARTER_VARIANTS[m]=new Set([base,...Object.keys(TR).map(l=>fix(base,l))]);   // 任何語言、沒改過的範例
+    if(m==='chat') [...STARTER_VARIANTS[m]].forEach(c=>STARTER_VARIANTS[m].add(c.slice(4,-4)));   // 舊版範例沒有用 ``` 包起來
     STARTERS[m]=fix(base,L);
   });
 })();
-const MODE_LIST = ['info','chat','widget'];
+const MODE_LIST = ['info','chat','widget','creator'];
 function codeKey(m){ return 'cdb3_code_'+m; }
 function saveKey(){ return mode==='info'?'cdb_htmlsaves':('cdb_htmlsaves_'+mode); }
 const docs = {};
@@ -90,10 +102,37 @@ function modeChecks(src){
     if(/<details[^>]*\bopen\b/i.test(src)) W.push({lv:'warn',msg:'<code>open</code> 屬性會被刪，<code>&lt;details&gt;</code> 在小工具一定是收合的'});
   }
   if(mode==='chat'){
+    W.push(...chatFenceChecks(src));
     if(/<img\b/i.test(src)) W.push({lv:'err',msg:'聊天室會刪掉 <code>&lt;img&gt;</code>——改用 <code>background:url()</code> 的 div（左邊「圖片」拖進來會自動轉換）'});
     if(/<a\b/i.test(src)) W.push({lv:'warn',msg:'聊天室會刪掉 <code>&lt;a&gt;</code> 連結（文字留下）'});
   }
+  if(mode==='creator'){
+    if([...modelEls].some(el=>/\burl\s*\(/i.test(el.getAttribute('style')||''))) W.push({lv:'err',msg:'style 裡的 <code>url()</code> 在創作者介面會被<b>刪除</b>，圖片改用 <code>&lt;img&gt;</code> 放'});
+    const bad=new Set(); modelEls.forEach(el=>(el.getAttribute('class')||'').split(/\s+/).forEach(c=>{ if(c&&!CD_CREATOR_CLASS.test(c)&&!/^cd[a-z]*-/.test(c)) bad.add(c); }));
+    if([...bad].some(c=>/^animate__/.test(c))) W.push({lv:'err',msg:'動畫 class 在創作者介面<b>不會動</b>，要寫在 style 裡 <button class="mbtn wfix" data-fix="anim">改成 style 寫法</button>'});
+    const oth=[...bad].filter(c=>!/^animate__/.test(c)); if(oth.length) W.push({lv:'warn',msg:'這些 class 在創作者介面沒有效果，請改用 style：<code>'+esc(oth.slice(0,6).join(' '))+'</code>'});
+    const n=(model.textContent||'').replace(/\s+/g,'').length;
+    if(n>10000) W.push({lv:'err',msg:'個人簡介的文字超過 10,000 字，存不進去'});
+    if(src.length>64000) W.push({lv:'err',msg:'原始碼超過 64,000 字元，存不進去'});
+  }
   return W;
+}
+/* 聊天室：沒用 ``` 或 ~~~ 包起來的 HTML */
+function chatFenceChecks(src){
+  const seg=cdChatSegments(src.replace(/<!--[\s\S]*?-->/g,'')).filter(x=>x.type!=='markdown'), W=[];
+  const html=seg.filter(x=>/<[a-z]/i.test(x.text));
+  if(!html.length) return W;
+  const fix=' <button class="mbtn wfix" data-fix="fence">用 ``` 包起來</button>';
+  const lines=html.some(x=>/<br>/.test(x.text)&&/<(?!br>)[a-z]/i.test(x.text)&&/\n/.test(src));
+  if(lines) W.push({lv:'err',msg:'多行的 HTML 沒有包起來：每個換行都會變成 <code>&lt;br&gt;</code>，版面會多出空行，SVG 會消失'+fix});
+  else if(seg.length>1&&html.some(x=>{ const t=document.createElement('template'); t.innerHTML=x.text; return t.innerHTML!==x.text&&/<(div|svg|section|details|table|ul|ol)\b(?![\s\S]*<\/\1>)/i.test(x.text); })) W.push({lv:'err',msg:'沒有包起來的 HTML 裡有 <code>"</code> 或 <code>*</code>，內容會從那裡被切開'+fix});
+  return W;
+}
+/* 整份換成新的內容時（部件「取代整份」、轉換結果）：聊天室的多行 HTML 先包好 */
+function cdFenceNew(v){ return mode==='chat'&&/\n/.test(v.trim())&&!cdChatSegments(v).some(x=>x.type==='markdown')?'```\n'+v.trim()+'\n```':v; }
+function cdFenceAll(){
+  const v=codeEl.value.replace(/^\s*\n|\s+$/g,'');
+  pushUndo(); codeEl.value='```\n'+v+'\n```'; parseAndRender(true); toast('<b>已用 ``` 包起來</b>');
 }
 function widgetKeys(src){
   const s=new Set(); let m; const re=/\{\{\s*([^{}]+?)\s*\}\}/g;
@@ -139,8 +178,9 @@ renderUsedImages=function(){
 /* —— 切換模式 —— */
 const MODE_HINT={
   info:'單擊選取 · 拖外框移動 · 雙擊改字 · 從左邊把部件／圖片拖進來',
-  chat:'聊天室：幾乎所有標籤都能用，但 a、img、style 會被刪（圖片自動轉背景圖）',
-  widget:'小工具：只有 47 個標籤、只留 class/style，url() 會被刪；變數用 {{英文大寫}}'
+  chat:'聊天室：多行 HTML 要用 ``` 或 ~~~ 包起來；a、img、style 會被刪，圖片自動轉背景圖',
+  widget:'小工具：只有 47 個標籤、只留 class/style，url() 會被刪；變數用 {{英文大寫}}',
+  creator:'創作者介面：外觀和動畫都寫在 style，圖片用 img；簡介上限 10,000 字，貼文上限 2,000 字'
 };
 function applyModeUI(){
   const M=MODES[mode];
@@ -156,7 +196,7 @@ function applyModeUI(){
   document.title='CaveDuck 排版室・'+M.name;
 }
 function updateModeCounts(){
-  const ids={info:'#mcInfo',chat:'#mcChat',widget:'#mcWidget'};
+  const ids={info:'#mcInfo',chat:'#mcChat',widget:'#mcWidget',creator:'#mcCreator'};
   MODE_LIST.forEach(m=>{ const len=(m===mode?codeEl.value:docs[m].code).length; $(ids[m]).textContent=len?(len>=1000?(len/1000).toFixed(1)+'k':len):''; });
 }
 function switchMode(m){
@@ -176,7 +216,7 @@ function switchMode(m){
 }
 $('#modeTabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) switchMode(b.dataset.mode); });
 document.addEventListener('keydown',e=>{
-  if(e.altKey&&!e.ctrlKey&&!e.metaKey&&['1','2','3'].includes(e.key)){ e.preventDefault(); switchMode(MODE_LIST[+e.key-1]); }
+  if(e.altKey&&!e.ctrlKey&&!e.metaKey&&['1','2','3','4'].includes(e.key)){ e.preventDefault(); switchMode(MODE_LIST[+e.key-1]); }
 });
 
 pv.addEventListener('scroll',positionOverlay,{passive:true});

@@ -6,7 +6,7 @@ const GLOBAL_ATTRS = new Set(['style','class']);
 let DROP_WITH_CONTENT = new Set(['script','style','iframe','object','embed','title','head','svg','math','noscript','template','textarea','xmp','plaintext','noembed','noframes','annotation-xml','foreignobject','desc']);
 const VOID_TAGS = new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
 
-/* ═══════════ 0.5 三個頁面的規則（依 CaveDuck_區塊規則.md）═══════════ */
+/* ═══════════ 0.5 各頁面的規則（依 CaveDuck_區塊規則.md）═══════════ */
 const DROP_INFO = DROP_WITH_CONTENT;
 const PURIFY_DROP = new Set(['annotation-xml','audio','colgroup','desc','foreignobject','head','iframe','math','mi','mn','mo','ms','mtext','noembed','noframes','noscript','plaintext','script','style','svg','template','thead','title','video','xmp','object','embed','textarea']);
 const CHAT_TAGS = new Set((
@@ -34,7 +34,10 @@ const MODES = {
            ph:'在這裡貼上或編寫聊天室訊息用的 HTML…（不能用 a、img、style）' },
   widget:{ name:'小工具', tags:WIDGET_TAGS, drop:dropFor(WIDGET_TAGS),
            attr:(t,n)=>n==='style'||n==='class',
-           ph:'在這裡貼上或編寫小工具（狀態欄）HTML…（變數用 {{英文大寫}}）' }
+           ph:'在這裡貼上或編寫小工具（狀態欄）HTML…（變數用 {{英文大寫}}）' },
+  creator:{ name:'創作者介面', tags:new Set(CD_CREATOR_TAGS), drop:CD_CREATOR_DROP,
+           attr:(t,n)=>n==='style'||n==='class'||(CD_CREATOR_ATTR[t]||[]).includes(n),
+           ph:'在這裡貼上或編寫個人簡介、貼文用的 HTML…' }
 };
 let mode='info';
 function attrOK(tag,nm){ return MODES[mode].attr(tag,nm); }
